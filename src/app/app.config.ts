@@ -15,6 +15,7 @@ import { getAuth, provideAuth } from '@angular/fire/auth';
 import { getFirestore, provideFirestore } from '@angular/fire/firestore';
 
 import { routes } from './app.routes';
+import { InstallAppService } from './core/install-app/install-app.service';
 import { environment } from '../environments/environment';
 
 /** Custom SVG icons available app-wide as `<mat-icon svgIcon="name">`. */
@@ -30,6 +31,9 @@ export const appConfig: ApplicationConfig = {
     provideFirebaseApp(() => initializeApp(environment.firebase)),
     provideAuth(() => getAuth()),
     provideFirestore(() => getFirestore()),
+    provideAppInitializer(() => {
+      inject(InstallAppService); // listen for the install prompt from the start
+    }),
     provideAppInitializer(() => {
       const iconRegistry = inject(MatIconRegistry);
       const sanitizer = inject(DomSanitizer);

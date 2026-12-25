@@ -5,6 +5,12 @@
   </a>
   <span class="shell-toolbar__spacer"></span>
 
+  @if (installApp.showInstall()) {
+    <button mat-icon-button (click)="installApp.install()" title="Install app" aria-label="Install app">
+      <mat-icon>install_mobile</mat-icon>
+    </button>
+  }
+
   @if (auth.currentUser(); as user) {
     <button mat-icon-button [matMenuTriggerFor]="userMenu" aria-label="Account menu">
       @if (user.photoURL) {

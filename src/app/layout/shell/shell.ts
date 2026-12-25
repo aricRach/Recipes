@@ -5,6 +5,7 @@ import { MatMenuModule } from '@angular/material/menu';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
+import { InstallAppService } from '../../core/install-app/install-app.service';
 
 @Component({
   selector: 'app-shell',
@@ -24,6 +25,7 @@ import { AuthService } from '../../core/auth/auth.service';
 })
 export class ShellComponent {
   protected readonly auth = inject(AuthService);
+  protected readonly installApp = inject(InstallAppService);
 
   signOut(): void {
     void this.auth.signOut();
