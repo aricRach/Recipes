@@ -1,12 +1,12 @@
-// Deletes a recipe's old image from Cloudinary after it was replaced or removed.
+// Deletes a recipe's old image from Cloudinary after it was replaced or removed, or the recipe deleted.
 // Runs on Netlify because Cloudinary deletes need the API secret, which can't ship to the browser.
 //
 // POST /.netlify/functions/delete-recipe-image
 //   Authorization: Bearer <Firebase ID token>
 //   body: { "recipeId": "...", "publicId": "..." }
 //
-// Allowed only when the caller owns the recipe (or is an admin), the image belongs to that
-// recipe's Cloudinary folder, and the recipe no longer uses it.
+// Allowed only when the image belongs to the recipe's Cloudinary folder and either the recipe was
+// deleted, or the caller owns it (or is an admin) and it no longer uses the image.
 //
 // Env vars (Netlify site settings): FIREBASE_API_KEY, FIREBASE_PROJECT_ID, CLOUDINARY_CLOUD_NAME,
 // CLOUDINARY_API_KEY, CLOUDINARY_API_SECRET, optional ADMIN_EMAILS (comma-separated).
@@ -38,19 +38,22 @@ export default async (req) => {
     return json(401, { error: 'Not signed in' });
   }
 
-  const recipe = await readRecipe(env, idToken, recipeId);
-  if (!recipe) {
-    return json(404, { error: 'Recipe not found' });
+  const { status: recipeStatus, recipe } = await readRecipe(env, idToken, recipeId);
+  if (recipe) {
+    // Only a verified email counts, so an unverified account can't claim an admin address.
+    const isAdmin =
+      user.emailVerified && !!user.email && env.adminEmails.includes(user.email.toLowerCase());
+    if (recipe.ownerId !== user.uid && !isAdmin) {
+      return json(403, { error: 'Not your recipe' });
+    }
+    if (recipe.imagePath === publicId) {
+      return json(409, { error: 'The recipe still uses this image' });
+    }
+  } else if (recipeStatus !== 404) {
+    return json(502, { error: `Could not read the recipe (HTTP ${recipeStatus})` });
   }
-  // Only a verified email counts, so an unverified account can't claim an admin address.
-  const isAdmin =
-    user.emailVerified && !!user.email && env.adminEmails.includes(user.email.toLowerCase());
-  if (recipe.ownerId !== user.uid && !isAdmin) {
-    return json(403, { error: 'Not your recipe' });
-  }
-  if (recipe.imagePath === publicId) {
-    return json(409, { error: 'The recipe still uses this image' });
-  }
+  // recipeStatus 404: the recipe was deleted, so nothing can still use images in its folder.
+  // The owner can't be checked anymore; the folder check below still limits it to that recipe.
 
   const lookup = await getCloudinaryAsset(env, publicId);
   if (lookup.status === 404) {
@@ -135,12 +138,15 @@ async function readRecipe(env, idToken, recipeId) {
     { headers: { Authorization: `Bearer ${idToken}` } },
   );
   if (!res.ok) {
-    return null;
+    return { status: res.status, recipe: null };
   }
   const fields = (await res.json()).fields ?? {};
   return {
-    ownerId: fields.ownerId?.stringValue ?? null,
-    imagePath: fields.imagePath?.stringValue ?? null,
+    status: res.status,
+    recipe: {
+      ownerId: fields.ownerId?.stringValue ?? null,
+      imagePath: fields.imagePath?.stringValue ?? null,
+    },
   };
 }
 

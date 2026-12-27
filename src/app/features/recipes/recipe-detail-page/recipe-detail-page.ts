@@ -7,6 +7,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { ActivatedRoute, Router } from '@angular/router';
 import { catchError, firstValueFrom, of, switchMap } from 'rxjs';
 import { AuthService } from '../../../core/auth/auth.service';
+import { CloudinaryService } from '../../../core/data/cloudinary.service';
 import { CommentService } from '../../../core/data/comment.service';
 import { FavoriteService } from '../../../core/data/favorite.service';
 import { LabelService } from '../../../core/data/label.service';
@@ -38,6 +39,7 @@ export class RecipeDetailPageComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly recipeService = inject(RecipeService);
+  private readonly cloudinaryService = inject(CloudinaryService);
   private readonly labelService = inject(LabelService);
   private readonly favoriteService = inject(FavoriteService);
   private readonly ratingService = inject(RatingService);
@@ -142,6 +144,9 @@ export class RecipeDetailPageComponent {
       return;
     }
     await this.recipeService.delete(recipe.id);
+    if (recipe.imagePath) {
+      void this.cloudinaryService.deleteUnusedRecipeImage(recipe.id, recipe.imagePath);
+    }
     await Promise.all(recipe.labelIds.map((labelId) => this.labelService.deleteIfUnused(labelId)));
     void this.router.navigateByUrl('/');
   }
