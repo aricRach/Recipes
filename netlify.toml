@@ -2,9 +2,19 @@
   command = "npm run build"
   publish = "dist/recipes/browser"
 
+# Server code that needs secrets, e.g. deleting replaced images from Cloudinary.
+[functions]
+  directory = "netlify/functions"
+
 # Angular is a client-side router — send every path to index.html so deep links
 # (e.g. /recipes/abc123) work on refresh instead of 404ing.
 [[redirects]]
   from = "/*"
   to = "/index.html"
   status = 200
+
+# `netlify dev`: runs `ng serve` and serves the app plus functions together on http://localhost:8888
+[dev]
+  command = "npm start"
+  targetPort = 4200
+  port = 8888

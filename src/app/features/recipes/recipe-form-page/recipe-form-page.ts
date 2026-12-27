@@ -155,6 +155,11 @@ export class RecipeFormPageComponent implements CanComponentDeactivate {
 
       if (this.editingId) {
         await this.recipeService.update(this.editingId, input);
+        // The old image was replaced or removed: delete it from Cloudinary (in the background).
+        const oldImagePath = this.existingImagePath;
+        if (oldImagePath && oldImagePath !== input.imagePath) {
+          void this.cloudinaryService.deleteUnusedRecipeImage(this.editingId, oldImagePath);
+        }
         const removedLabelIds = this.originalLabelIds.filter((id) => !input.labelIds.includes(id));
         await Promise.all(removedLabelIds.map((id) => this.labelService.deleteIfUnused(id)));
         this.form.markAsPristine();
